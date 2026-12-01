@@ -24,16 +24,36 @@ def tracked(root):
     return {p for p in data.split('\0') if p and p != MANIFEST}
 
 
+def hashes(root, paths):
+    # Git objects are the distributable bytes. Working-tree CRLF conversion must
+    # not make an otherwise identical Windows checkout a different release.
+    paths = sorted(paths)
+    raw = subprocess.check_output(['git','-C',str(root),'cat-file','--batch'],
+                                  input=''.join('HEAD:'+p+'\n' for p in paths).encode('utf8'))
+    offset = 0
+    result = {}
+    for path in paths:
+        end = raw.index(b'\n',offset)
+        header = raw[offset:end].split()
+        if len(header) != 3 or header[1] != b'blob':
+            raise ValueError('Commit release source files before building: '+path)
+        size = int(header[2]);offset=end+1
+        result[path] = hashlib.sha256(raw[offset:offset+size]).hexdigest()
+        offset += size+1
+    return result
+
+
 def build(main, three, release_id):
     left, right = tracked(main), tracked(three)
     common = left - VARIANT
     if common != right - VARIANT:
         raise ValueError('Different common tracked files; merge main into three_labels first')
-    if any(sha(main/p) != sha(three/p) for p in common):
+    main_hashes, three_hashes = hashes(main,left), hashes(three,right)
+    if any(main_hashes[p] != three_hashes[p] for p in common):
         raise ValueError('Common contents differ between branches')
-    shared = {p: sha(main/p) for p in sorted(common)}
-    variants = {name: {p: sha(root/p) for p in sorted(files & VARIANT)}
-                for name, root, files in [('main',main,left), ('three_labels',three,right)]}
+    shared = {p: main_hashes[p] for p in sorted(common)}
+    variants = {name: {p: values[p] for p in sorted(files & VARIANT)}
+                for name, values, files in [('main',main_hashes,left), ('three_labels',three_hashes,right)]}
     body = {'schema':1, 'release_id':release_id,
             'shared_files':shared, 'branch_files':variants}
     body['content_sha256'] = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
@@ -49,8 +69,9 @@ def check(root, branch):
     expected = {**value['shared_files'], **value['branch_files'][branch]}
     if set(expected) != tracked(root):
         raise ValueError('Release file coverage differs from the tracked tree')
+    actual = hashes(root,set(expected))
     for path, digest in expected.items():
-        if sha(root/path) != digest:
+        if actual[path] != digest:
             raise ValueError('Release file drift: '+path)
     print('Verified release',value['release_id'],branch,len(expected),'files')
 
