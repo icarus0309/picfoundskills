@@ -1,0 +1,27 @@
+{
+  "verification": "reported_only",
+  "per_query_results_available": false,
+  "service_model": "uembed",
+  "top_k": 99,
+  "reference_scope_reported": "original v19 case collection, approximately 1321 queries",
+  "source_workbook_fingerprint_available": false,
+  "run_time_and_concurrency_known": false,
+  "metrics": {
+    "ndcg_at_10_high": 0.7392,
+    "top1_acc": 0.8594,
+    "top10_acc": 0.711,
+    "top10_consistent": 0.3957,
+    "r_at_10_high": 0.3933,
+    "r_at_50_high": 0.5844,
+    "r_at_100_high": 0.6389,
+    "p_at_10_high": 0.57,
+    "p_at_30_high": 0.5384,
+    "precision_strict": 0.43,
+    "hit_at_10": 0.9691,
+    "function_pass": 0.936
+  },
+  "latency": {
+    "mean_ms": 4927.2,
+    "p95_ms": 10432.4
+  }
+}
