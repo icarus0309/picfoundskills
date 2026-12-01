@@ -40,7 +40,7 @@ def build(main, three, release_id):
     for root in [main, three]:
         path = root/MANIFEST
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(body, ensure_ascii=False, indent=2)+'\n', encoding='utf8')
+        path.write_text(json.dumps(body, ensure_ascii=False, indent=2)+'\n', encoding='utf8', newline='\n')
     print('Built identical manifests for main and three_labels')
 
 

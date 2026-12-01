@@ -75,7 +75,7 @@ def main():
               '```powershell', 'python tools/verify_ranking_report.py',
               'python tools/render_ranking_comparison.py', '```', '',
               '[匿名有序数据](../benchmarks/ranking-comparison-20261201/benchmark.json) · [全部指标](../benchmarks/ranking-comparison-20261201/summary.json) · [外部参考声明](../benchmarks/ranking-comparison-20261201/peer-reported.json) · [原图文实验](evaluation-multimodal-v20.md)']
-    (ROOT/'docs/evaluation-ranking-comparison.md').write_text('\n'.join(lines)+'\n', encoding='utf8')
+    (ROOT/'docs/evaluation-ranking-comparison.md').write_text('\n'.join(lines)+'\n', encoding='utf8', newline='\n')
     print('Rendered docs/evaluation-ranking-comparison.md')
 
 
