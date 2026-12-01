@@ -77,6 +77,8 @@ python scripts/repair_screen_identifiers.py --root <数据根目录> --out <输�
 
 ## 评测与交付
 
+补算 NDCG、Top1、P@K、R@K 时，使用封存的有序返回列表和 `scripts/ranking_metrics.py`。不要将无序标签集合当作已有排名。查询范围、标签版本、图片身份与宏／微平均必须对齐后再比较。[排序评测格式与口径](references/ranking-evaluation.md)
+
 预测封存后，评分阶段按文件名及字节大小建立 fid 映射。歧义或缺失映射单列。D 列允许多个逗号、分号或换行分隔的 fid；每个用例内去重。
 
 - 用例命中率：至少一个预期 fid 出现在返回集合中的用例占比。

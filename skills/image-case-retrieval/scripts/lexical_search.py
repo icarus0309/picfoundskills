@@ -12,6 +12,7 @@ from lexical_contrast import vocabulary, enrich
 from lexical_plans import compile_queries
 from providers import CompatibleAPI
 from weighted_retrieval import sha
+from search_receipt import write_receipt
 
 
 def search(a):
@@ -194,6 +195,7 @@ def search(a):
         lexical_venue.apply(a.gallery, plans, result, a.out / "venue-result")
         result = a.out / "venue-result"
     print(result / "matches.csv")
+    write_receipt(a.out, result, model, bool(getattr(a, "review_config", None)), require_venue)
     return result
 
 
