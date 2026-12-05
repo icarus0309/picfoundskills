@@ -13,6 +13,18 @@ import weighted_retrieval as weighted
 
 
 class WeightedTests(unittest.TestCase):
+    def test_preview_filename_and_size_do_not_replace_source_identity(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            wb = openpyxl.Workbook(); ws = wb.active
+            ws.append(["fid", "fileName", "fileSize"])
+            ws.append(["original-fid", "same-name.JPG", 2000])
+            wb.save(root / weighted.INDEX); wb.close()
+            gallery = {"images": [
+                dict(id="correct", path="I00001.jpg", size=100, original_path="folder\\same-name.JPG", original_size=2000),
+                dict(id="other", path="I00002.jpg", size=2000, original_path="other/same-name.JPG", original_size=9000)]}
+            self.assertEqual(score_weighted.file_ids(root, gallery), {"original-fid": "correct"})
+
     def test_high_weight_header_can_move_and_is_deduplicated(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

@@ -40,7 +40,10 @@ def label_sets(root, cases, header="高权重预期fid", workbook=None):
 def file_ids(root, inv):
     names = collections.defaultdict(list)
     for i in inv["images"]:
-        names[Path(i["path"]).name.casefold()].append(i)
+        # Serving galleries use stable preview names while keeping immutable
+        # original names/sizes. Match the source identity, not the JPEG view.
+        name = str(i.get("original_path") or i["path"]).replace("\\", "/").rsplit("/", 1)[-1]
+        names[name.casefold()].append(i)
     result = collections.defaultdict(set)
     book = openpyxl.load_workbook(root / INDEX, read_only=True, data_only=True)
     for sheet in book:
@@ -52,7 +55,7 @@ def file_ids(root, inv):
             if not fid:
                 continue
             matches = names.get(str(r.get("fileName") or "").casefold(), [])
-            exact = [i for i in matches if str(i["size"]) == str(r.get("fileSize"))]
+            exact = [i for i in matches if str(i.get("original_size", i["size"])) == str(r.get("fileSize"))]
             if len(exact or matches) == 1:
                 result[fid].add((exact or matches)[0]["id"])
     book.close()

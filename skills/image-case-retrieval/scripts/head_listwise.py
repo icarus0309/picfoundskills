@@ -70,12 +70,8 @@ def run(prediction_file, snapshot_file, gallery, config, out, visual_file=None, 
             print(json.dumps(dict(completed=n, total=len(source["predictions"]))), flush=True)
     seal_write(out / "predictions.json", dict(snapshot=sha(snapshot_file), parent=sha(prediction_file),
                protocol=sha(out / "protocol.json"), predictions=predictions, abstained=abstained))
-    usage = dict(prompt_tokens=0, completion_tokens=0, total_tokens=0, cached_responses=0)
-    for file in (out / "rpc/cache").glob("*.json"):
-        response = p.read_json(file)
-        usage["cached_responses"] += 1
-        for k in ("prompt_tokens", "completion_tokens", "total_tokens"):
-            usage[k] += response.get("usage", {}).get(k, 0)
+    from cached_usage import summarize
+    usage = summarize(out / "rpc")
     p.write_json(out / "usage.json", usage)
 
 

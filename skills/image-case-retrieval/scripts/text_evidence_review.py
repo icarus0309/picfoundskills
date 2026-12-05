@@ -81,12 +81,8 @@ def run(snapshot_file, gallery, config, out, depth=256, batch_size=24, limit=0):
             p.write_json(out / "progress.json", dict(completed=n+1, total=len(tasks)))
             print(json.dumps(dict(completed=n+1, total=len(tasks))), flush=True)
     seal_write(out / "votes.json", dict(snapshot=sha(snapshot_file), protocol=sha(out / "protocol.json"), votes=votes))
-    usage = dict(prompt_tokens=0, completion_tokens=0, total_tokens=0, cached_responses=0)
-    for file in (out / "rpc/cache").glob("*.json"):
-        row = p.read_json(file)
-        usage["cached_responses"] += 1
-        for k in ("prompt_tokens", "completion_tokens", "total_tokens"):
-            usage[k] += row.get("usage", {}).get(k, 0)
+    from cached_usage import summarize
+    usage = summarize(out / "rpc")
     p.write_json(out / "usage.json", usage)
 
 

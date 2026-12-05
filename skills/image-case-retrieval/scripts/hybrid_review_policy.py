@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 
 import pipeline as p
-from budgeted_review import sealed, seal_write, digest, schedule
+from budgeted_review import sealed, seal_write, digest, schedule, image_groups
 from weighted_retrieval import sha
 
 
@@ -31,20 +31,26 @@ def infer(snapshot, text, visual, decision, allowed=None):
             if allowed is not None and i not in allowed[q]:
                 continue
             tg, vg = text.get(q, {}).get(i), visual.get(q, {}).get(i)
+            has_visual = i in visual.get(q, {})
             if decision.get("review_mode", "all") == "disagreement" and not needs_vision(rank, row, tg):
                 vg = None
+                has_visual = False
             for grade in (tg, vg):
                 if grade is not None and (type(grade) is not int or not 0 <= grade <= 3):
                     raise ValueError("Invalid grade")
             if decision["fusion"] == "text":
                 vg = None
+                has_visual = False
             elif decision["fusion"] == "visual":
                 tg = None
             # An available visual observation overrides description claims.
             # A contradictory weak visual observation can instead abstain in
             # the explicitly calibrated consensus variant.
-            grade = vg if vg is not None else tg
-            source = "visual" if vg is not None else "text"
+            # An attempted visual abstention preserves the base decision. It
+            # must not be confused with a deliberately unrequested visual vote
+            # and silently converted into a new text-only positive.
+            grade = vg if has_visual else tg
+            source = "visual" if has_visual else "text"
             if decision["fusion"] == "consensus" and vg is not None and tg is not None and abs(vg-tg) >= 2:
                 grade = None
             keep = row["selected"]
@@ -68,12 +74,30 @@ def needs_vision(rank, row, text_grade):
 
 
 def review_schedule(snapshot, text, decision):
-    base = schedule(snapshot, top_k=32, margin=48, cap=192)
+    # Preserve original query grouping/payloads. A group with no required pair
+    # can be skipped in its entirety; retained requests stay byte-equivalent
+    # to the calibration observations used for masked replay.
+    return schedule(snapshot, top_k=32, margin=48, cap=192)
+
+
+def review_requirements(snapshot, text, decision):
+    base = review_schedule(snapshot, text, decision)
+    if decision["fusion"] == "text":
+        return {q: [] for q in base}
     if decision.get("review_mode", "all") == "all":
         return base
-    return {q: [r["image"] for rank, r in enumerate(rows)
-                if r["image"] in set(base[q]) and needs_vision(rank, r, text.get(q, {}).get(r["image"]))]
-            for q, rows in snapshot["rows"].items()}
+    result = {}
+    for q, rows in snapshot["rows"].items():
+        allowed = set(base[q])
+        result[q] = [r["image"] for rank, r in enumerate(rows)
+                     if r["image"] in allowed and needs_vision(rank, r, text.get(q, {}).get(r["image"]))]
+    return result
+
+
+def planned_request_count(snapshot, text, decision):
+    base = review_schedule(snapshot, text, decision)
+    required = {q: set(v) for q, v in review_requirements(snapshot, text, decision).items()}
+    return sum(any(i in required[q] for q in qs) for i, qs in image_groups(base))
 
 
 def verify_votes(snapshot_file, path):
@@ -111,6 +135,17 @@ def calibrate(snapshot, text, visual, refs, allowed):
         return (min(m[k]/v for k, v in goals.items()),
                 sum(min(m[k]/v, 1) for k, v in goals.items()), m["ndcg_at_10"]+m["f1_micro"])
     chosen = max(results, key=quality)
+    passing = [row for row in results if all(row["metrics"][k] >= v for k, v in goals.items())]
+    if passing:
+        costs = {}
+        for row in passing:
+            d = row["decision"]
+            key = d["fusion"], d["review_mode"]
+            if key not in costs:
+                costs[key] = planned_request_count(snapshot, text, d)
+            row["planned_visual_requests"] = costs[key]
+        chosen = max(passing, key=lambda row: (-row["planned_visual_requests"],
+                     row["metrics"]["ndcg_at_10"] + row["metrics"]["f1_micro"]))
     return chosen, results
 
 
@@ -146,7 +181,7 @@ def main():
                     reference=sha(a.references), partition=sha(a.partition),
                     plans=sha(a.plans), docs=sha(docs_file),
                     ranker_model=snap["model"],
-                    selection="max weakest normalized target; then capped target coverage; then NDCG+F1",
+                    selection="among quality-target-passing choices minimize planned visual groups, then NDCG+F1; otherwise maximize weakest normalized target",
                     code=sha(Path(__file__))))
         p.write_json(a.out / "calibration-results.json", dict(chosen=chosen, grid=grid))
         print(json.dumps(chosen))
@@ -160,6 +195,7 @@ def main():
             plan = review_schedule(snap, text, policy["decision"])
             seal_write(a.out, dict(version=1, parent=sha(a.snapshot), queries=snap["queries"],
                                    schedule=plan, policy=sha(a.policy), text=th,
+                                   required_pairs=review_requirements(snap, text, policy["decision"]),
                                    budget=dict(top_k=32, margin=48, cap=192)))
             return
         result = infer(snap, text, visual, policy["decision"], allowed)
