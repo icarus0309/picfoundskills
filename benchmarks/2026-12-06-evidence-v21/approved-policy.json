@@ -1,0 +1,23 @@
+{
+  "decision": {
+    "fusion": "override",
+    "drop_grade": 0,
+    "add_grade": 3,
+    "protect_margin": 2,
+    "add_margin": 2,
+    "text_boost": 0.5,
+    "visual_boost": 0.5,
+    "review_mode": "all"
+  },
+  "calibration_snapshot": "1f60be88a1cf09cbf8f7cdb725f5197fd4dc0e7227944ac7ff5cbdda78070661",
+  "text": "787fe90b44ef53b8b46f70d3a747f46bb2b9bed70e71e1db7c7ee586f4742200",
+  "visual": "0208d554a4f489deb5b07c5dec49f892031d2b5c0060ba0b23a5237f90c5a58a",
+  "reference": "52b5d62779d74a7b59b6d9c763a3342cdea7ddf351aa6090a5f3823f4a4e6e98",
+  "partition": "deb2c700b29889913905d288e17d953e4e3d18b078d7190de67de58f5ca02dc8",
+  "plans": "8a2929c6d6746165e078e97abc225a6e802db4e584b42de29eaa54047ff44c0d",
+  "docs": "78863179b4667dbf59d0b6fb8e9312a8fd702ad8e5418a2712bcf97f8683b616",
+  "ranker_model": "dccfebc1b48b9216d4e852118622d1653433f6bda49e682a453d695df05014e3",
+  "selection": "Fixed predeclared full-review A; same decision parameters, canonical observation lineage rebound for publication",
+  "code": "dc69d363c5fb3c595e0f0ecdd912998cc3478d88c22085ea9232ed5714d376e6",
+  "source_predeclared_policy_sha256": "a4da633ab9584430dcd59b1bda6711e4d7162d5990ef5ca0143e77d1d2c290ff"
+}

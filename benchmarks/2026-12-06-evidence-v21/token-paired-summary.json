@@ -1,0 +1,28 @@
+{
+  "kind": "paired_prompt_and_resize",
+  "paired_relations": 64,
+  "query_clusters": 20,
+  "totals": {
+    "baseline": {
+      "prompt_tokens": 88686,
+      "completion_tokens": 5826,
+      "total_tokens": 94512,
+      "unknown_usage": 0,
+      "attempts": 64
+    },
+    "candidate": {
+      "prompt_tokens": 44868,
+      "completion_tokens": 1691,
+      "total_tokens": 46559,
+      "unknown_usage": 0,
+      "attempts": 65
+    }
+  },
+  "reduction": 0.5073747249026579,
+  "reduction_ci95": [
+    0.48612303553872377,
+    0.5214403700771905
+  ],
+  "usage_complete": true,
+  "source_sample_sha256": "207d32e666e737394a7ec2e727eedb7c194ccdf274ccb828aacf78c754b6bd77"
+}

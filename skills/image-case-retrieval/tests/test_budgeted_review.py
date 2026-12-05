@@ -9,6 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from budgeted_review import apply, image_groups, schedule, seal_write, sealed
 from visual_budget_api import parse, usage_summary
 from review_release_gate import assess
+from hybrid_review_policy import infer as hybrid_infer
 from text_evidence_review import parse as parse_text
 from head_listwise import parse as parse_order
 from unittest.mock import patch
@@ -95,8 +96,17 @@ class BudgetedReviewTests(unittest.TestCase):
     def test_hard_negative_needs_two_evidence_fields(self):
         self.assertIsNone(parse({"a": [[0, "H", "same category", ""]]}, 1))
         self.assertIsNotNone(parse({"a": [[0, "H", "same category", "wrong count"]]}, 1))
-        self.assertIsNone(parse({"a": [[0, "?", "unknown", ""]]}, 1))
+        self.assertEqual(parse({"a": [[0, "?", "unknown", ""]]}, 1)[0][0], None)
         self.assertIsNone(parse({"a": [[True, "P", "yes", ""]]}, 1))
+        self.assertEqual(parse({"a": [["3", "P", "visible", ""]]}, 1)[0][0], 3)
+        self.assertEqual(parse({"a": [[0, "N", "", "wrong object"]]}, 1)[0][2], "wrong object")
+
+    def test_explicit_visual_abstention_cannot_add_text_only_positive(self):
+        snap = dict(threshold=1, rows=dict(q=[dict(image="a", score=.9, selected=False)]))
+        decision = dict(fusion="override", review_mode="all", drop_grade=0, add_grade=3,
+                        protect_margin=2, add_margin=2, text_boost=.5, visual_boost=.5)
+        self.assertEqual(hybrid_infer(snap, {"q": {"a": 3}}, {"q": {"a": None}}, decision)["q"]["items"], [])
+        self.assertEqual(hybrid_infer(snap, {"q": {"a": 3}}, {}, decision)["q"]["items"], ["a"])
 
     def test_all_billable_attempts_count_and_unknown_is_visible(self):
         with tempfile.TemporaryDirectory() as directory:

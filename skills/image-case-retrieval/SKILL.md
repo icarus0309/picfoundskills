@@ -9,7 +9,7 @@ description: 根据自然语言用例检索本地图片，融合已有描述、O
 
 ## 多模态精排与单图复核
 
-质量与 token 联合优化的实验入口见 [预算控制与验收](references/budgeted-review.md)。该入口独立封存全候选排序、文本证据评分与选择性视觉评分，不修改现有默认流程。只有同范围排序、精确率、召回率均改进，且同模型实测 VLM token 降低至少 30%、独立确认通过时，才允许作为新版本处理尚未开始的任务。校准成绩、缓存重放和小样本 token 试验不能单独证明正式达标。
+质量与 token 联合优化入口见 [预算控制与验收](references/budgeted-review.md)。该入口独立封存全候选排序、文本证据评分与视觉评分，命令行原默认行为保留。[精排 A 发布说明](https://github.com/icarus0309/picfoundskills/blob/main/docs/evaluation-evidence-v21.md) 保留使用者批准的平台发布范围、修订与原 F 双口径、匿名复算数据和未达成项。NDCG 未到 90%，整批成本和新增图库质量尚未完整认证；校准成绩、缓存重放和小样本 token 试验不能单独证明正式达标。其他候选仍按同范围质量与完整成本门禁检验，不将本次明确批准泛化为所有新策略获准上线。
 
 按 F 列高权重清单交付图片时，先建立全库候选，再按已校准的模型比较查询与标题、摘要、标签或像素。直接运行新查询用 `scripts/lexical_search.py`，附加向量索引和随包模型按[多模态运行指南](references/semantic-reranking.md)配置。控制多找时同时报告微平均精确率、F 列覆盖率及实际多找数。随新图文模型默认核对具名场馆证据。需要提高覆盖时，对新查询命令同时传入 `--photo-root` 和 `--review-config`，可运行已经校准的 Qwen 复核流程。若需独立审查边界图片，可用 `scripts/boundary_review.py` 封存逐图判读，再应用固定决策。[实测结果与上线范围](https://github.com/icarus0309/picfoundskills/blob/main/docs/evaluation-multimodal-v20.md)
 
