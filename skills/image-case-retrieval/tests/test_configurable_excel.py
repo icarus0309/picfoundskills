@@ -52,7 +52,8 @@ class ConfigurableExcelTests(unittest.TestCase):
                 snap=dict(queries=queries,features='fixture',model='fixture',rows={q:[dict(image='a',score=1)] for q in queries})
                 standard_result(a.gallery,snap,{q:dict(items=['a'] if q=='001' else []) for q in queries},a.out/'result',{})
                 return a.out/'result'
-            output=run(args,search_runner=fake);self.assertEqual(len(calls),2)
+            output=run(args,search_runner=fake);self.assertEqual(len(calls),1)
+            self.assertEqual(set(calls[0]),{'001','002'})
             self.assertEqual(run(args,search_runner=lambda a:self.fail('Completed run called inference')),output)
             book=openpyxl.load_workbook(output,data_only=True);s=book.active
             self.assertEqual(s.cell(2,3).value,'DO_NOT_SEND_ANSWER');self.assertEqual(s.cell(1,4).value,'fid返回列表')
@@ -63,7 +64,7 @@ class ConfigurableExcelTests(unittest.TestCase):
 
     def test_failure_is_not_empty_success_and_preserves_unstarted_cases(self):
         with tempfile.TemporaryDirectory() as d:
-            a=self.fixture(Path(d))
+            a=self.fixture(Path(d));a.batch_size=1
             def fail(_):raise RuntimeError('Provider HTTP 403')
             with self.assertRaises(RuntimeError):run(a,search_runner=fail)
             book=openpyxl.load_workbook(a.out/'标注结果.xlsx',data_only=True);s=book.active

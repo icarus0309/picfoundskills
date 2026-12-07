@@ -29,7 +29,7 @@ def read_cases(file):
         for n,row in enumerate(rows,2):
             ident=row[ic] if ic<len(row) else None;query=row[qc] if qc<len(row) else None
             if ident in (None,'') and query in (None,''):continue
-            ident=str(ident or '').strip();query=str(query or '').strip()
+            ident=str(ident if ident is not None else '').strip();query=str(query if query is not None else '').strip()
             if not ident or not query or ident in seen:raise ValueError(f'Empty or duplicate case ID/query at Excel row {n}')
             seen.add(ident);result.append(dict(row=n,id=ident,query=query))
         if not result:raise ValueError('No nonempty cases')
@@ -60,10 +60,12 @@ def export(input_file,cases,states,out):
 
 def run(a,search_runner=search):
     cases=read_cases(a.input);a.out.mkdir(parents=True,exist_ok=True)
+    batch_size=getattr(a,'batch_size',8)
+    if not 1<=batch_size<=64:raise ValueError('Excel query batch size must be 1..64')
     model=a.model or Path(__file__).resolve().parents[1]/'assets/semantic-ranker'
     policy,recipe=initialize(a.llm_config,a.vlm_config,a.out/'runtime',model)
     seal_write(a.out/'excel_job.json',dict(input_sha256=sha(a.input),cases=cases,recipe=sha(recipe),
-        gallery_inventory=sha(a.gallery/'inventory.json'),code=sha(Path(__file__))))
+        gallery_inventory=sha(a.gallery/'inventory.json'),code=sha(Path(__file__)),batch_size=batch_size))
     if (a.out/'completion.json').exists():
         from budgeted_review import sealed
         completion=sealed(a.out/'completion.json')
@@ -77,13 +79,17 @@ def run(a,search_runner=search):
     for fid,image in sorted(mapping.items()):aliases.setdefault(image,fid)
     paths={r['id']:r['path'] for r in inv['images']}
     for case in cases:
-        q=case['id'];folder=a.out/'cases'/hashlib.sha256(q.encode()).hexdigest()[:24]
+        q=case['id']
         if states.get(q,{}).get('status')=='已完成':
-            previous,_,_=read_parent(folder/'result')
+            previous,_,_=read_parent(a.out/states[q]['result_directory'])
             if previous['ranker'][q]!=states[q]['image_ids']:raise ValueError('Completed result changed')
-            continue
+    for start in range(0,len(cases),batch_size):
+        group=[c for c in cases[start:start+batch_size] if states.get(c['id'],{}).get('status')!='已完成']
+        if not group:continue
+        identity=json.dumps([[c['id'],c['query']] for c in group],ensure_ascii=False)
+        folder=a.out/'batches'/hashlib.sha256(identity.encode()).hexdigest()[:24]
         folder.mkdir(parents=True,exist_ok=True);queries=folder/'queries.json'
-        seal_write(queries,{q:case['query']})
+        seal_write(queries,{c['id']:c['query'] for c in group})
         args=SimpleNamespace(gallery=a.gallery,queries=queries,out=folder,model=model,policy=policy,recipe=recipe,
             text_config=a.llm_config,vision_config=a.vlm_config,photo_root=a.data_root,
             plans=None,contrast=None,key_file=None,text_model=a.text_model,text_index=a.text_index,
@@ -91,11 +97,12 @@ def run(a,search_runner=search):
             vlm_workers=a.vlm_workers,allow_gallery_update=a.allow_gallery_update)
         try:
             result=search_runner(args);data,_,_=read_parent(result)
-            items=data['ranker'][q]
-            states[q]=dict(status='已完成',image_ids=items,count=len(items),unmapped=sum(i not in aliases for i in items),
-                fids=[aliases.get(i,'[无fid]'+paths[i]) for i in items])
+            for case in group:
+                q=case['id'];items=data['ranker'][q]
+                states[q]=dict(status='已完成',image_ids=items,count=len(items),unmapped=sum(i not in aliases for i in items),
+                    fids=[aliases.get(i,'[无fid]'+paths[i]) for i in items],result_directory=str(result.relative_to(a.out)))
         except Exception as exc:
-            states[q]=dict(status='失败',error=type(exc).__name__)
+            for case in group:states[case['id']]=dict(status='失败',error=type(exc).__name__)
             p.write_json(target,states);export(a.input,cases,states,a.out)
             raise
         p.write_json(target,states);export(a.input,cases,states,a.out)
@@ -113,5 +120,6 @@ if __name__=='__main__':
         p.add_argument('--'+name,type=Path,required=True)
     for name in ('model','text-index','clip-index'):p.add_argument('--'+name,type=Path)
     p.add_argument('--vlm-workers',type=int,choices=(1,2),default=2)
+    p.add_argument('--batch-size',type=int,default=8,help='Questions per batch; permits shared-image VLM grouping and batch-level resume')
     p.add_argument('--allow-gallery-update',action='store_true')
     print(run(p.parse_args()))
