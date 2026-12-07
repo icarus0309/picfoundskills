@@ -1,9 +1,15 @@
 ---
 name: image-case-retrieval
-description: 根据自然语言用例检索本地图片，融合已有描述、OCR、拍摄时间与地点元信息和视觉检索，使用 DeepSeek 规划、Qwen 复核，并在预测封存后按 fid 标签评测。适用于批量图片匹配和召回优化。
+description: 根据自然语言或 Excel 用例检索本地图片，融合描述、OCR、时间地点元信息与视觉特征，使用可配置 LLM 规划、LightGBM 排序和 VLM 复核，输出有序 fid 清单并在预测封存后独立评测。适用于批量图片匹配和召回优化。
 ---
 
 # 本地图片用例检索
+
+## 当前 Excel 与可配置模型入口
+
+用户提供“用例编号”和“原始Query”两列 Excel 时，使用 `scripts/run_excel_labeling.py`，通过 `--llm-config` 和 `--vlm-config` 分别指定模型名、兼容服务、provider 与私有凭据。模型不固定为 DeepSeek 或 Qwen；通用兼容服务使用 `provider=openai`，供应商扩展参数按实际服务配置。完整安装、下载图库、编码器与建索引步骤见[启动指南](https://github.com/icarus0309/picfoundskills/blob/main/docs/quickstart.md)。
+
+此入口使用已发布 A 的决策策略，保留原表并追加“fid返回列表”和逐题状态。推理只接收编号与查询；不读取答案列作为检索条件。更换模型或请求参数使用新输出目录；不得继承其他模型缓存或历史分数。`initialize_evidence.py` 生成的迁移 recipe 明确标为尚未独立验证，不将其伪称为校准证明。服务异常时停止本批新派发，已完成记录保留，不能将失败填写为成功零返回。
 
 将查询工作簿与本地图片库建立关联，输出相关图片、证据、矩阵和可复查页面。扩展说明见 [数据与运行文档](https://github.com/icarus0309/picfoundskills/blob/main/docs/usage.md)；独立安装的核心接口以本文件和 `scripts/` 为准。
 

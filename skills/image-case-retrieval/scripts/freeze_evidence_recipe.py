@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 from budgeted_review import digest, sealed, seal_write
-from providers import load_vision_config
+from providers import load_vision_config, request_profile
 from weighted_retrieval import sha
 import text_evidence_review as text
 import visual_budget_api as visual
@@ -35,6 +35,10 @@ def freeze(policy_file, text_votes, vision_votes, text_proof, vision_proof,
         profile, _ = load_vision_config(config)
         if profile["model"] != proof["model"] or digest(profile["base_url"].rstrip("/")) != proof["endpoint"]:
             raise ValueError("Connection differs from calibrated model/endpoint")
+        default = 'deepseek' if config == text_config else 'qwen'
+        options = request_profile(profile, default) if 'provider' in profile or 'request_options' in profile else None
+        if proof.get('request_profile') != options:
+            raise ValueError('Provider request options differ from calibration observations')
     extra_head = dict(enabled=False)
     if bool(head_proof) != bool(head_source):
         raise ValueError("Provide both head calibration protocol and source predictions")
@@ -54,6 +58,8 @@ def freeze(policy_file, text_votes, vision_votes, text_proof, vision_proof,
                   calibration_proofs=dict(text=sha(text_proof), vision=sha(vision_proof)),
                   components_sha256={name: sha(folder/name) for name in MODULES},
                   promotion="requires separate same-cohort quality/cost gate and live-gallery confirmation")
+    for key, proof in (('text',tp),('vision',vp)):
+        if 'request_profile' in proof:recipe[key]['request_profile']=proof['request_profile']
     seal_write(out, recipe)
 
 

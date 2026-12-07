@@ -1,6 +1,16 @@
 # PicFound Skills
 
-融合本地图片已有描述、OCR、拍摄时间、地点元信息与视觉检索的可复用 Skill。默认使用 DeepSeek 规划检索条件，使用 Qwen 复核图像，并输出可续跑、可追溯的用例—图片关联矩阵。
+融合本地图片已有描述、OCR、拍摄时间、地点元信息与视觉检索的可复用 Skill。当前入口组合 LLM 规划、LightGBM 排序、文本证据与 VLM 视觉复核，输出可续跑、可追溯的图片关联结果。LLM 与 VLM 的模型、兼容接口和凭据分别配置，不锁定 DeepSeek、Qwen 或某个模型型号。
+
+## 从 Excel 开始
+
+直接提供包含 **“用例编号”＋“原始Query”** 的 Excel，运行 `run_excel_labeling.py`，即可导出保留原表、追加 **“fid返回列表”** 的新表。支持排名顺序、成功零返回、逐题状态和中断续跑，已有答案列不会进入推理。
+
+- [完整启动指南：安装、下载图库、配置模型、建索引、Excel 标注](docs/quickstart.md)
+- [下载当前 main 分支 ZIP](https://github.com/icarus0309/picfoundskills/archive/refs/heads/main.zip)；仓库默认分支是 `main`，不是 `master`。
+- [原始图片、所有项目 Excel 与修订参考](https://huggingface.co/datasets/wzyes97/picfound-image-dataset)
+
+当前随包提供融合 A 决策策略和 LightGBM 权重。更换 LLM/VLM 的运行记录会标为未验证迁移，不将历史成绩套用于新模型；平台现有任务使用的旧版本不因本仓更新而自动改变。
 
 ## 全库图文检索与高权重评测
 
@@ -48,10 +58,11 @@
 - [V1 矩阵](benchmarks/2026-11-17-time-place/data/baseline_matrix.csv)、[V2 矩阵](benchmarks/2026-11-17-time-place/data/hybrid_matrix.csv)
 - [匿名标签与预测集合](benchmarks/2026-11-17-time-place/data/benchmark.json)、[协议与溯源](benchmarks/2026-11-17-time-place/provenance.json)
 
-## 使用方法
+## 历史 V1/V2 使用方法
 
 - [Skill 入口](skills/image-case-retrieval/SKILL.md)
-- [安装与运行说明](docs/usage.md)
+- [当前 Excel 与模型配置入口](docs/quickstart.md)
+- [历史安装与运行说明](docs/usage.md)
 
 在仓库根目录安装依赖，将数据放入 `private-data/`。文本规划密钥保存为 `private-data/.secrets/deepseek.key`；视觉配置通过私有 JSON 指定端点、模型与独立密钥文件，不将真实凭据写入仓库。
 

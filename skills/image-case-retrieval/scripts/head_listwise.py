@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pipeline as p
 from budgeted_review import digest, sealed, seal_write
-from providers import CompatibleAPI, load_vision_config
+from providers import CompatibleAPI, load_vision_config, request_profile
 from text_evidence_review import records
 from weighted_retrieval import sha
 
@@ -38,8 +38,11 @@ def run(prediction_file, snapshot_file, gallery, config, out, visual_file=None, 
                     visual=sha(visual_file) if visual_file else None, docs=sha(gallery / "weighted_docs.json"),
                     model=conf["model"], endpoint=digest(conf["base_url"].rstrip("/")),
                     depth=depth, rubric=RUBRIC, code=sha(Path(__file__)))
+    profile = request_profile(conf, 'deepseek')
+    if 'provider' in conf or 'request_options' in conf:
+        protocol['request_profile'] = profile
     seal_write(out / "protocol.json", protocol)
-    api = CompatibleAPI(out / "rpc", key, conf["base_url"], conf["model"], provider="deepseek",
+    api = CompatibleAPI(out / "rpc", key, conf["base_url"], conf["model"], **profile,
                         max_calls=max(1, 2*len(source["predictions"])))
     predictions = {}
     abstained = []
