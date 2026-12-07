@@ -167,7 +167,7 @@
     "docs/evaluation-report.md": "02aa1d0aee54461a0fd44e18b3da9eafdebf13460832559710b96d312811f8a2",
     "docs/evaluation-time-place.md": "35d78d46d4abad6c6dd2b4e268ae426f6c77494d810e6f4e0ad6ca58096dd666",
     "docs/maintenance.md": "fb2afdedeaecd6b09290c129aa6a0ca6348ed1aca8dd12b25dfedaaee242e44b",
-    "docs/quickstart.md": "0aa40ef4a00dd3de4f73dd28eec9cb21f7d361c30f5eff2798c250978152e354",
+    "docs/quickstart.md": "47c6d5c5797a8d8fd419d56d0d8ff42da0ed8e4d6c4bee433dc59744c0403c5a",
     "docs/usage.md": "a9055962f9e6152d1a633c8c808423cfb7fab7624e4cf7bea039824257b83709",
     "skills/image-case-retrieval/assets/evidence-fusion-a/policy.json": "e932ccf5fc9b188d9eba2771f0d53ab164f80bf8b4e2b4b5dd5bc97feda2c13e",
     "skills/image-case-retrieval/assets/evidence-fusion-a/policy.json.seal": "8b63bbe85b5dec2700bcb816d5f4cf5f954957dd5d237e10c6cd3131bb11f69b",
@@ -232,7 +232,7 @@
     "skills/image-case-retrieval/scripts/rich_metadata.py": "52e1724602d2871d3c6515501cd95c8317b0540e3a01b69131bb2115d5a24836",
     "skills/image-case-retrieval/scripts/run.ps1": "82517d8271c2b86397314302a58a2859a6ec118282da5f5f17320459bae12bac",
     "skills/image-case-retrieval/scripts/run.py": "fc701302ddfafea816dd58d7c305f74f2cd1e7ddaa679e20b4905b2ed9207d9b",
-    "skills/image-case-retrieval/scripts/run_excel_labeling.py": "0142a1915f3d29c437dc00349f159044a066c84dd673f51ffcb71685cb90fe5a",
+    "skills/image-case-retrieval/scripts/run_excel_labeling.py": "1431737fab73b2516def13a9055451dd15ff5dacb67121e1ebb4f2e018b413a9",
     "skills/image-case-retrieval/scripts/score_completed.py": "00a46723f122e04d37f20f537f509a4e927a4bfa59e9d47c5d68763450cc726f",
     "skills/image-case-retrieval/scripts/search_receipt.py": "711f4ad4afcaf26e6a8cdf762ad3311c759d3d29013440a19a8b01bb0afbca3b",
     "skills/image-case-retrieval/scripts/semantic_features.py": "37d611139e13d5e2ec52d5f08720af9ea9e3dd59e26f81e85874ba022ee2ec53",
@@ -247,7 +247,7 @@
     "skills/image-case-retrieval/scripts/weighted_rerank.py": "11e89b091a4b9f102997d3168257b6dd517a58955b119479a8857afd0c8e585f",
     "skills/image-case-retrieval/scripts/weighted_retrieval.py": "dd4d5ee5bb54ea90f2066f1a2f1d71fda28b537c6c06cc3379001fe413cec19e",
     "skills/image-case-retrieval/tests/test_budgeted_review.py": "d8e43cf0b3dd8169455da35fd6f0b3992b6a141c7e569d813f7fc96635ac7727",
-    "skills/image-case-retrieval/tests/test_configurable_excel.py": "d599783d2c69cb59444d3048cc00bec64bb7290349e005a4bf197c7cbf403d27",
+    "skills/image-case-retrieval/tests/test_configurable_excel.py": "f5933132b9a0c90cb1e497c039bca3c3caeb0009d2bff4472dd3db646cdb8f66",
     "skills/image-case-retrieval/tests/test_evidence_labels.py": "f6cacbd868db76c5fff3fc7c662338d1c633b57bd737d1712a2fc05c2b87b893",
     "skills/image-case-retrieval/tests/test_evidence_search.py": "ae97385b330b972276b466578ee8b9d6031e103afcac5891041b28caad689c1e",
     "skills/image-case-retrieval/tests/test_hybrid.py": "ab94d6e7fcbc6d7b437964ce1a9711aedebd3cfc8526c8d0280e7434183b2548",
@@ -296,5 +296,5 @@
       "skills/image-case-retrieval/tests/test_three_labels.py": "ffe2f3dafc43ffa1dd350ceff110c08a4cd81b27f49598ecb4af665c870cbd65"
     }
   },
-  "content_sha256": "c4ecf1693b7f496f3d5e5c654fb1f016487e910370c2dd133c8827b96d801523"
+  "content_sha256": "72fc1209a53b42f877b286ec694b263ad2fc057caa784ab9fb64a0c602f10a94"
 }
