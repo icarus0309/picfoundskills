@@ -10,7 +10,7 @@ import lexical_features
 import lexical_ranker
 from lexical_contrast import vocabulary, enrich
 from lexical_plans import compile_queries
-from providers import CompatibleAPI
+from providers import CompatibleAPI, load_vision_config, request_profile
 from weighted_retrieval import sha
 from search_receipt import write_receipt
 
@@ -60,6 +60,10 @@ def search(a):
         raise ValueError("This ranker requires its matching private --feedback-bank")
 
     def client():
+        if getattr(a,'llm_config',None):
+            conf,key=load_vision_config(a.llm_config)
+            profile=request_profile(conf,'deepseek')
+            return CompatibleAPI(a.out/'text_cache',key,conf['base_url'],conf['model'],**profile)
         if not a.key_file:
             raise ValueError(
                 "Provide --key-file or cached --plans and --contrast when required"
@@ -213,7 +217,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     for key in ("gallery", "queries", "out"):
         cli.add_argument("--" + key, type=Path, required=True)
-    for key in ("plans", "contrast", "key-file"):
+    for key in ("plans", "contrast", "key-file", "llm-config"):
         cli.add_argument("--" + key, type=Path)
     cli.add_argument(
         "--model",

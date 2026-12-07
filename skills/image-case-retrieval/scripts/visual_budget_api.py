@@ -17,7 +17,7 @@ from pathlib import Path
 import httpx
 import pipeline as p
 from budgeted_review import digest, image_groups, sealed, seal_write
-from providers import load_vision_config
+from providers import load_vision_config, request_profile, apply_request_profile
 from weighted_retrieval import sha
 from media_identity import validate_media_file
 
@@ -88,6 +88,8 @@ class MeteredAPI:
         media = Path(photo).read_bytes()
         photo_sha = __import__("hashlib").sha256(media).hexdigest()
         identity = request_identity(self.conf["model"], digest(self.conf["base_url"].rstrip("/")), prompt, photo_sha, stage)
+        if 'provider' in self.conf or 'request_options' in self.conf:
+            identity['request_profile'] = request_profile(self.conf, 'qwen')
         call_id = digest(identity)
         cache = self.out / "cache" / (call_id + ".json")
         if cache.exists():
@@ -105,10 +107,11 @@ class MeteredAPI:
                 raise RuntimeError("Pilot stopped or request budget exhausted")
             self.count += 1
         payload = dict(model=self.conf["model"], temperature=0, max_tokens=1200,
-                       enable_thinking=False, response_format={"type": "json_object"},
+                       response_format={"type": "json_object"},
                        messages=[dict(role="system", content=SYSTEM), dict(role="user", content=[
                            dict(type="text", text=prompt),
                            dict(type="image_url", image_url=dict(url="data:image/jpeg;base64," + base64.b64encode(media).decode()))])])
+        apply_request_profile(payload, request_profile(self.conf, 'qwen'))
         # Cache every HTTP response, including billable malformed JSON and
         # bounded repair attempts. Never log authorization or the image body.
         for attempt in range(2):
@@ -220,6 +223,8 @@ def run(root, gallery, snapshot_file, schedule_file, config, out, workers=2, edg
                     code=sha(Path(__file__)), media_receipt=sha(media_receipt) if media_receipt else None,
                     required_pairs_sha256=digest(required) if required is not None else None,
                     media_validator=sha(Path(__file__).with_name("media_identity.py")))
+    if 'provider' in conf or 'request_options' in conf:
+        protocol['request_profile'] = request_profile(conf, 'qwen')
     if inherit:
         previous = sealed(inherit / "protocol.json")
         fields = ("snapshot", "schedule", "model", "endpoint", "inventory", "docs", "rubric", "edge", "group_size", "jobs")
@@ -229,6 +234,8 @@ def run(root, gallery, snapshot_file, schedule_file, config, out, workers=2, edg
             raise ValueError("Cannot inherit across different media receipts")
         if previous.get("required_pairs_sha256") != protocol["required_pairs_sha256"]:
             raise ValueError("Cannot inherit across different visual request requirements")
+        if previous.get('request_profile') != protocol.get('request_profile'):
+            raise ValueError('Cannot inherit across different provider request options')
         protocol["inherited_protocol"] = sha(inherit / "protocol.json")
     out.mkdir(exist_ok=True, parents=True)
     seal_write(out / "protocol.json", protocol)

@@ -1,6 +1,6 @@
 ---
 name: image-case-retrieval
-description: 根据自然语言用例检索本地图片，融合已有描述、OCR、拍摄时间与地点元信息和视觉检索，使用 DeepSeek 规划、Qwen 复核，并在预测封存后按 fid 标签评测。适用于批量图片匹配和召回优化。
+description: 根据自然语言或 Excel 用例检索本地图片，融合描述、OCR、时间地点元信息与视觉特征，使用可配置 LLM 规划、LightGBM 排序和 VLM 复核，输出有序 fid 清单并在预测封存后独立评测。适用于批量图片匹配和召回优化。
 ---
 
 # 本地图片用例检索
@@ -21,6 +21,12 @@ python scripts/score_weighted.py --root <数据根目录> --out <新三分类目
 默认复核来源中已处理的图片或排序候选。需要遍历全库时加 `--all-images`，调用规模为用例数乘以图片数。同目录可续跑，完整输出封存后复用。进程被强制终止遗留 `running.lock` 时，确认该目录对应进程已停止后删除此锁再续跑。
 
 `labels.csv` 包含原状态、新标签、判定理由、相似点与排除条件；`hard_negatives.csv` 提供难负类清单；`matrix.csv` 包含三类及处理状态；`predictions.json` 和封存文件供评分使用。旧预测仅用于确定范围及差异审计，视觉判定请求只接收查询、原图及指定元信息。F 列只进入评分，正类计入检索返回，普通负类和难负类均不计入正类。F 列只有正例参考，三分类准确率需要另外提供三类人工标注。目前历史二分类指标不能作为难负类准确率。
+
+## 当前 Excel 与可配置模型入口
+
+用户提供“用例编号”和“原始Query”两列 Excel 时，使用 `scripts/run_excel_labeling.py`，通过 `--llm-config` 和 `--vlm-config` 分别指定模型名、兼容服务、provider 与私有凭据。模型不固定为 DeepSeek 或 Qwen；通用兼容服务使用 `provider=openai`，供应商扩展参数按实际服务配置。完整安装、下载图库、编码器与建索引步骤见[启动指南](https://github.com/icarus0309/picfoundskills/blob/main/docs/quickstart.md)。
+
+此入口使用已发布 A 的决策策略，保留原表并追加“fid返回列表”和逐题状态。推理只接收编号与查询；不读取答案列作为检索条件。更换模型或请求参数使用新输出目录；不得继承其他模型缓存或历史分数。`initialize_evidence.py` 生成的迁移 recipe 明确标为尚未独立验证，不将其伪称为校准证明。服务异常时停止本批新派发，已完成记录保留，不能将失败填写为成功零返回。
 
 将查询工作簿与本地图片库建立关联，输出相关图片、证据、矩阵和可复查页面。扩展说明见 [数据与运行文档](https://github.com/icarus0309/picfoundskills/blob/main/docs/usage.md)；独立安装的核心接口以本文件和 `scripts/` 为准。
 

@@ -14,6 +14,7 @@ from providers import (
     ProviderMediaUnavailable,
     ProviderOutputInvalid,
     load_vision_config,
+    request_profile,
 )
 from weighted_retrieval import collect, sha, INDEX
 
@@ -66,7 +67,7 @@ def extract(args):
         key,
         config["base_url"],
         config["model"],
-        provider="qwen",
+        **request_profile(config,'qwen'),
         max_calls=args.max_calls,
     )
     registry = BlockRegistry(out)
@@ -88,6 +89,8 @@ def extract(args):
             PROMPT,
         ]
     )
+    if 'provider' in config or 'request_options' in config:
+        spec=signature([spec,request_profile(config,'qwen')])
     stamp = out / "facts_protocol.json"
     if stamp.exists() and p.read_json(stamp)["signature"] != spec:
         raise ValueError("Changed fact extractor; use a fresh gallery")

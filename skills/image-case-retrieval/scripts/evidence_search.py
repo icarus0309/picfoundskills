@@ -18,7 +18,7 @@ import text_evidence_review as text_review
 import visual_budget_api as visual_review
 import head_listwise
 from lexical_facts import family_inventory, signature
-from providers import load_vision_config
+from providers import load_vision_config, request_profile
 from weighted_retrieval import sha
 
 
@@ -108,25 +108,29 @@ def run(a):
     vision_conf, _ = load_vision_config(a.vision_config)
     if recipe["vision"]["group_size"] != 8:
         raise ValueError("This visual runtime supports exactly eight-query grouping")
-    if text_conf["model"] != "deepseek-flash" or text_conf["base_url"].rstrip("/") != "https://api.deepseek.com":
-        raise ValueError("This planner is pinned to the original deepseek-flash connection")
     for actual, expected in ((text_conf, recipe["text"]), (vision_conf, recipe["vision"])):
         if actual["model"] != expected["model"] or b.digest(actual["base_url"].rstrip("/")) != expected["endpoint"]:
             raise ValueError("Model/endpoint changed; freeze and validate a new recipe")
+        default = 'deepseek' if actual is text_conf else 'qwen'
+        profile = request_profile(actual, default) if 'provider' in actual or 'request_options' in actual else None
+        if profile != expected.get('request_profile'):
+            raise ValueError('Provider request options changed; use a new recipe and output directory')
     a.out.mkdir(exist_ok=True, parents=True)
     b.seal_write(a.out / "evidence_request.json", dict(recipe=sha(a.recipe), policy=sha(a.policy),
                 queries=sha(a.queries), model=sha(a.model / "model.json"), gallery_docs=docs_hash,
                 gallery_changed=docs_hash != policy["docs"], views=views,
                 code=sha(Path(__file__))))
     base = a.out / "retrieval"
-    planner_key = Path(text_conf["key_file"])
-    if not planner_key.is_absolute():
-        planner_key = a.text_config.resolve().parent / planner_key
+    planner_key = None
+    if text_conf.get('key_file'):
+        planner_key = Path(text_conf['key_file'])
+        if not planner_key.is_absolute():
+            planner_key = a.text_config.resolve().parent / planner_key
     legacy = SimpleNamespace(gallery=a.gallery, queries=a.queries, out=base, model=a.model,
                 plans=a.plans, contrast=a.contrast, key_file=a.key_file or planner_key, workers=1,
                 text_model=a.text_model, clip_model=a.clip_model, text_index=a.text_index,
                 clip_index=a.clip_index, feedback_bank=None, projection=None, review_config=None,
-                photo_root=None, three_labels_config=None, require_venue_evidence=False)
+                photo_root=None, three_labels_config=None, require_venue_evidence=False, llm_config=a.text_config)
     lexical_search.search(legacy)
     plans = a.plans or base / "plans.json"
     features = base / ("pixel-features" if a.clip_model else "text-features" if a.text_model else "album")
