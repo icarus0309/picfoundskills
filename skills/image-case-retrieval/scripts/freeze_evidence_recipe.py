@@ -8,6 +8,7 @@ from weighted_retrieval import sha
 import text_evidence_review as text
 import visual_budget_api as visual
 import head_listwise as head
+import search_relevance
 
 MODULES = ("evidence_search.py", "budgeted_review.py", "hybrid_review_policy.py",
            "text_evidence_review.py", "visual_budget_api.py", "head_listwise.py", "media_identity.py",
@@ -22,14 +23,23 @@ def freeze(policy_file, text_votes, vision_votes, text_proof, vision_proof,
     policy = sealed(policy_file)
     tv, vv = sealed(text_votes), sealed(vision_votes)
     tp, vp = sealed(text_proof), sealed(vision_proof)
-    if vp["group_size"] != 8:
-        raise ValueError("Only eight-query visual groups are supported by this runtime")
+    vision_conf, _ = load_vision_config(vision_config)
+    rubric_profile = vision_conf.get("rubric", "compact")
+    if rubric_profile not in ("compact", search_relevance.PROFILE):
+        raise ValueError("Unknown visual rubric")
+    relevance = rubric_profile == search_relevance.PROFILE
+    expected_rubric = search_relevance.rubric() if relevance else visual.RUBRIC
+    if vp["group_size"] != (1 if relevance else 8):
+        raise ValueError("Visual group size differs from configured rubric")
+    if relevance and (vp.get("relevance_adapter") != sha(Path(search_relevance.__file__))
+                      or vp.get("rubric_profile") != rubric_profile):
+        raise ValueError("Relevance adapter differs from calibration")
     if policy["text"] != sha(text_votes) or policy["visual"] != sha(vision_votes):
         raise ValueError("Calibration observations differ from selected policy")
     for votes, proof_file in ((tv, text_proof), (vv, vision_proof)):
         if votes["snapshot"] != policy["calibration_snapshot"] or votes["protocol"] != sha(proof_file):
             raise ValueError("Calibration observation lineage mismatch")
-    if tp["rubric"] != text.RUBRIC or vp["rubric"] != visual.RUBRIC:
+    if tp["rubric"] != text.RUBRIC or vp["rubric"] != expected_rubric:
         raise ValueError("Grading rubric changed; recalibrate before freezing")
     for config, proof in ((text_config, tp), (vision_config, vp)):
         profile, _ = load_vision_config(config)
@@ -60,6 +70,10 @@ def freeze(policy_file, text_votes, vision_votes, text_proof, vision_proof,
                   promotion="requires separate same-cohort quality/cost gate and live-gallery confirmation")
     for key, proof in (('text',tp),('vision',vp)):
         if 'request_profile' in proof:recipe[key]['request_profile']=proof['request_profile']
+    if relevance:
+        recipe["vision"]["rubric_profile"] = rubric_profile
+        recipe["components_sha256"]["search_relevance.py"] = sha(Path(search_relevance.__file__))
+        recipe["components_sha256"]["../prompts/search-relevance-v1.txt"] = sha(search_relevance.PROMPT_FILE)
     seal_write(out, recipe)
 
 

@@ -1,5 +1,7 @@
 # PicFound Skills
 
+本实验分支增加可选的四档视觉相关性 prompt，可配置任意兼容视觉模型。配置方法、分级映射及配对验收方式见[图片搜索四档视觉相关性](docs/visual-relevance-prompt.md)。
+
 融合本地图片已有描述、OCR、拍摄时间、地点元信息与视觉检索的可复用 Skill。当前入口组合 LLM 规划、LightGBM 排序、文本证据与 VLM 视觉复核，输出可续跑、可追溯的图片关联结果。LLM 与 VLM 的模型、兼容接口和凭据分别配置，不锁定 DeepSeek、Qwen 或某个模型型号。
 
 ## 从 Excel 开始

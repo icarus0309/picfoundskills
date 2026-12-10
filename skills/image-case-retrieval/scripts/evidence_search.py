@@ -106,8 +106,14 @@ def run(a):
     views = validate_gallery_views(a.gallery, view)
     text_conf, _ = load_vision_config(a.text_config)
     vision_conf, _ = load_vision_config(a.vision_config)
-    if recipe["vision"]["group_size"] != 8:
-        raise ValueError("This visual runtime supports exactly eight-query grouping")
+    import search_relevance
+    rubric_profile = vision_conf.get("rubric", "compact")
+    if rubric_profile not in ("compact", search_relevance.PROFILE):
+        raise ValueError("Unknown visual rubric")
+    if recipe["vision"].get("rubric_profile", "compact") != rubric_profile:
+        raise ValueError("Visual rubric changed; freeze and validate a new recipe")
+    if recipe["vision"]["group_size"] != (1 if rubric_profile == search_relevance.PROFILE else 8):
+        raise ValueError("Visual group size differs from configured rubric")
     for actual, expected in ((text_conf, recipe["text"]), (vision_conf, recipe["vision"])):
         if actual["model"] != expected["model"] or b.digest(actual["base_url"].rstrip("/")) != expected["endpoint"]:
             raise ValueError("Model/endpoint changed; freeze and validate a new recipe")
